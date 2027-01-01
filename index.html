@@ -2,7 +2,10 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="allons">
+<link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#0b3d2e">
 <title>allons</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -11,7 +14,7 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;font:17px system-ui,sans-serif;background:#f2f4ef;color:#14241d}
-header{background:#0b3d2e;color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+header{background:#0b3d2e;color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;display:flex;justify-content:space-between;align-items:center}
 h1{margin:0;font-size:1.5rem}
 main{max-width:640px;margin:auto;padding:12px}
 textarea{width:100%;min-height:110px;font:inherit;padding:10px;border:2px solid #9bb0a4;border-radius:10px}
@@ -19,6 +22,8 @@ button,.go{font:inherit;font-weight:700;border:0;border-radius:12px;padding:12px
 .ligne{display:flex;gap:8px;margin:8px 0}.ligne>*{flex:1}
 #carte{height:38vh;border-radius:12px;margin:8px 0}
 .go{display:block;text-align:center;text-decoration:none;color:#fff;background:#1a73e8;padding:18px}
+#plans{background:#14241d}
+#resultat .ligne{flex-direction:column}
 #waze{background:#33ccff;color:#06222d}
 #choix button{display:block;width:100%;margin:4px 0;background:#dde5df}
 #choix button[aria-pressed=true]{background:#ffd54a}
@@ -34,7 +39,7 @@ button,.go{font:inherit;font-weight:700;border:0;border-radius:12px;padding:12px
 <div id="choix"></div>
 <section id="resultat" hidden>
 <div id="carte"></div>
-<div class="ligne"><a id="gmaps" class="go">Google Maps</a><a id="waze" class="go">Waze</a></div>
+<div class="ligne"><a id="plans" class="go" hidden>Plans (Apple)</a><a id="gmaps" class="go">Google Maps</a><a id="waze" class="go">Waze</a></div>
 </section>
 </main>
 <script src="leaflet.js"></script>
@@ -42,6 +47,8 @@ button,.go{font:inherit;font-weight:700;border:0;border-radius:12px;padding:12px
 <script>
 const $ = id => document.getElementById(id);
 let voix = true, carte, marque;
+const apple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+$('plans').hidden = !apple;
 try { voix = localStorage.getItem('voix') !== 'non'; } catch (e) {}
 const majVoix = () => $('voix').textContent = voix ? '🔊 Voix' : '🔇 Muet';
 function dire(m) {
@@ -53,6 +60,7 @@ function etat(m) { $('etat').textContent = m; dire(m); }
 function choisir(p) {
   const c = p.lat + ',' + p.lon;
   $('resultat').hidden = false;
+  $('plans').href = 'https://maps.apple.com/?daddr=' + c + '&dirflg=d';
   $('gmaps').href = 'https://www.google.com/maps/dir/?api=1&destination=' + c + '&travelmode=driving&dir_action=navigate';
   $('waze').href = 'https://waze.com/ul?ll=' + c + '&navigate=yes';
   if (!carte) {
@@ -77,7 +85,7 @@ function analyser() {
     $('choix').append(b);
   });
   choisir(liste[0]);
-  etat(liste.length > 1 ? liste.length + ' positions trouvées. Vérifiez laquelle choisir.' : 'Position trouvée. Vérifiez la carte, puis choisissez Google Maps ou Wèze.');
+  etat(liste.length > 1 ? liste.length + ' positions trouvées. Vérifiez laquelle choisir.' : 'Position trouvée. Vérifiez la carte, puis choisissez votre application.');
   if (liste.length === 1) $('etat').textContent = 'Position : ' + liste[0].lat + ', ' + liste[0].lon;
 }
 $('chercher').onclick = analyser;
@@ -92,12 +100,17 @@ $('voix').onclick = () => {
   try { localStorage.setItem('voix', voix ? 'oui' : 'non'); } catch (e) {}
   if (voix) dire('Voix activée'); else window.speechSynthesis?.cancel();
 };
+$('plans').onclick = () => dire('Ouverture de Plans');
 $('gmaps').onclick = () => dire('Ouverture de Google Maps');
 $('waze').onclick = () => dire('Ouverture de Wèze');
 majVoix();
-const q = new URLSearchParams(location.search);
+function recevoir() {
+const q = new URLSearchParams(location.hash.slice(1) || location.search);
 const recu = ['title', 'text', 'url'].map(k => q.get(k)).filter(Boolean).join('\n');
 if (recu) { $('texte').value = recu; history.replaceState(null, '', location.pathname); analyser(); }
+}
+recevoir();
+addEventListener('hashchange', recevoir);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
 </script>
 </body>

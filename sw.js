@@ -1,4 +1,4 @@
-const CACHE_NAME = 'allons-cache-v1';
+const CACHE_NAME = 'allons-cache-v2';
 const ASSETS = ['./', './index.html', './coords.js', './leaflet.js', './leaflet.css', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
